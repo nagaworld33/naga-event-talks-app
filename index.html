@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1-Day Tech Talks Event</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #0056b3;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .search-container {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .search-container input[type="text"] {
+            padding: 10px;
+            width: 70%;
+            max-width: 400px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .search-container button {
+            padding: 10px 15px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-left: 10px;
+        }
+        .search-container button:hover {
+            background-color: #0056b3;
+        }
+        .talk-schedule {
+            margin-top: 30px;
+        }
+        .talk-block {
+            background: #e9ecef;
+            border-left: 5px solid #007bff;
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 5px;
+            display: flex;
+            align-items: flex-start;
+        }
+        .talk-block.lunch {
+            border-left: 5px solid #28a745;
+            background: #d4edda;
+        }
+        .talk-time {
+            font-weight: bold;
+            margin-right: 20px;
+            flex-shrink: 0;
+            width: 100px; /* Fixed width for time to align content */
+        }
+        .talk-details {
+            flex-grow: 1;
+        }
+        .talk-details h3 {
+            margin-top: 0;
+            color: #0056b3;
+        }
+        .talk-details p {
+            margin: 5px 0;
+        }
+        .talk-details .speakers {
+            font-style: italic;
+            color: #555;
+        }
+        .talk-details .category {
+            background-color: #007bff;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 0.85em;
+            margin-right: 5px;
+            display: inline-block;
+        }
+        .no-talks {
+            text-align: center;
+            font-style: italic;
+            color: #777;
+            padding: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .talk-block {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .talk-time {
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>1-Day Tech Talks Event Schedule</h1>
+
+        <div class="search-container">
+            <input type="text" id="categorySearch" placeholder="Search by category (e.g., AI, Web Dev)">
+            <button id="clearSearch">Clear</button>
+        </div>
+
+        <div class="talk-schedule" id="talkSchedule">
+            <!-- Talks will be dynamically loaded here -->
+        </div>
+    </div>
+
+    <script>
+        const eventStartTime = "10:00 AM";
+        const lunchDurationMinutes = 60;
+        const talkDurationMinutes = 60;
+        const transitionDurationMinutes = 10; // 10 minutes between talks
+
+        const talks = [
+            {
+                title: "Introduction to Generative AI",
+                speakers: ["Dr. Ada Lovelace"],
+                category: ["AI", "Machine Learning"],
+                duration: 60,
+                description: "An overview of the latest advancements in generative AI and its applications."
+            },
+            {
+                title: "Modern JavaScript Best Practices",
+                speakers: ["John Doe", "Jane Smith"],
+                category: ["Web Dev", "JavaScript"],
+                duration: 60,
+                description: "Deep dive into ESNext features, performance tips, and scalable architectures."
+            },
+            {
+                title: "The Future of Cloud Native",
+                speakers: ["Alice Johnson"],
+                category: ["Cloud", "DevOps"],
+                duration: 60,
+                description: "Exploring Kubernetes, serverless, and microservices in the cloud."
+            },
+            {
+                title: "Securing Your Web Applications",
+                speakers: ["Bob Williams"],
+                category: ["Security", "Web Dev"],
+                duration: 60,
+                description: "Essential security practices for front-end and back-end web development."
+            },
+            {
+                title: "Data Science with Python",
+                speakers: ["Charlie Brown"],
+                category: ["Data Science", "Python"],
+                duration: 60,
+                description: "A practical guide to data analysis and visualization using Python libraries."
+            },
+            {
+                title: "Effective API Design",
+                speakers: ["Diana Prince"],
+                category: ["APIs", "Software Architecture"],
+                duration: 60,
+                description: "Principles and patterns for building robust and user-friendly APIs."
+            }
+        ];
+
+        function parseTime(timeStr) {
+            const [time, period] = timeStr.split(' ');
+            let [hours, minutes] = time.split(':').map(Number);
+            if (period === 'PM' && hours !== 12) {
+                hours += 12;
+            } else if (period === 'AM' && hours === 12) {
+                hours = 0;
+            }
+            return new Date(1970, 0, 1, hours, minutes, 0); // Use a dummy date for time calculations
+        }
+
+        function formatTime(date) {
+            let hours = date.getHours();
+            let minutes = date.getMinutes();
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12; // the hour '0' should be '12'
+            minutes = minutes < 10 ? '0' + minutes : minutes;
+            return `${hours}:${minutes} ${ampm}`;
+        }
+
+        function displaySchedule(filteredTalks = talks) {
+            const scheduleContainer = document.getElementById('talkSchedule');
+            scheduleContainer.innerHTML = '';
+            let currentTime = parseTime(eventStartTime);
+
+            if (filteredTalks.length === 0) {
+                scheduleContainer.innerHTML = '<p class="no-talks">No talks found matching your criteria.</p>';
+                return;
+            }
+
+            for (let i = 0; i < filteredTalks.length; i++) {
+                const talk = filteredTalks[i];
+                const talkEndTime = new Date(currentTime.getTime() + talk.duration * 60 * 1000);
+
+                const talkBlock = document.createElement('div');
+                talkBlock.classList.add('talk-block');
+                talkBlock.innerHTML = `
+                    <div class="talk-time">${formatTime(currentTime)} - ${formatTime(talkEndTime)}</div>
+                    <div class="talk-details">
+                        <h3>${talk.title}</h3>
+                        <p class="speakers">${talk.speakers.join(' & ')}</p>
+                        <p>${talk.description}</p>
+                        <p class="categories">${talk.category.map(cat => `<span class="category">${cat}</span>`).join('')}</p>
+                    </div>
+                `;
+                scheduleContainer.appendChild(talkBlock);
+
+                currentTime = new Date(talkEndTime.getTime() + transitionDurationMinutes * 60 * 1000);
+
+                // Insert lunch break after the 3rd talk
+                if (i === 2) {
+                    const lunchStartTime = currentTime;
+                    const lunchEndTime = new Date(lunchStartTime.getTime() + lunchDurationMinutes * 60 * 1000);
+                    const lunchBlock = document.createElement('div');
+                    lunchBlock.classList.add('talk-block', 'lunch');
+                    lunchBlock.innerHTML = `
+                        <div class="talk-time">${formatTime(lunchStartTime)} - ${formatTime(lunchEndTime)}</div>
+                        <div class="talk-details">
+                            <h3>Lunch Break</h3>
+                            <p>Enjoy your meal!</p>
+                        </div>
+                    `;
+                    scheduleContainer.appendChild(lunchBlock);
+                    currentTime = lunchEndTime; // Update current time after lunch
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            displaySchedule();
+
+            const searchInput = document.getElementById('categorySearch');
+            const clearButton = document.getElementById('clearSearch');
+
+            searchInput.addEventListener('keyup', (event) => {
+                const searchTerm = event.target.value.toLowerCase();
+                const filteredTalks = talks.filter(talk =>
+                    talk.category.some(cat => cat.toLowerCase().includes(searchTerm))
+                );
+                displaySchedule(filteredTalks);
+            });
+
+            clearButton.addEventListener('click', () => {
+                searchInput.value = '';
+                displaySchedule();
+            });
+        });
+    </script>
+</body>
+</html>
